@@ -10,6 +10,7 @@ pub trait ReadVec3: io::Read {
 
 		Ok([x, y, z])
 	}
+
 	fn read_vec4<T: ByteOrder>(&mut self) -> io::Result<[f32; 4]> {
 		let x = self.read_f32::<T>()?;
 		let y = self.read_f32::<T>()?;
@@ -18,6 +19,7 @@ pub trait ReadVec3: io::Read {
 
 		Ok([x, y, z, w])
 	}
+
 	fn read_mat3x4<T: ByteOrder>(&mut self) -> io::Result<[f32; 12]> {
 		let mut mat: [f32; 12] = [0.0; 12];
 

@@ -1,6 +1,7 @@
 use crate::read::ReadVec3;
-use byteorder::{LittleEndian, ReadBytesExt};
-use std::io::Read;
+use crate::write::WriteVec3;
+use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
+use std::io::{Read, Write};
 
 pub struct StudioBoneT {
 	// mstudiobone_t
@@ -77,5 +78,34 @@ impl StudioBoneT {
 			contents,
 			unused,
 		})
+	}
+
+	pub fn to_writer(&mut self, writer: &mut impl Write) -> Result<(), Box<dyn std::error::Error>> {
+		writer.write_i32::<LittleEndian>(self.sz_name_index)?;
+		writer.write_i32::<LittleEndian>(self.parent)?;
+
+		for n in 0..6 {
+			writer.write_i32::<LittleEndian>(self.bone_controller[n])?;
+		}
+
+		writer.write_vec3::<LittleEndian>(self.pos)?;
+		writer.write_vec4::<LittleEndian>(self.quat)?;
+		writer.write_vec3::<LittleEndian>(self.rot)?;
+		writer.write_vec3::<LittleEndian>(self.pos_scale)?;
+		writer.write_vec3::<LittleEndian>(self.rot_scale)?;
+		writer.write_mat3x4::<LittleEndian>(self.pose_to_bone)?;
+		writer.write_vec4::<LittleEndian>(self.q_lignment)?;
+		writer.write_i32::<LittleEndian>(self.flags)?;
+		writer.write_i32::<LittleEndian>(self.proctype)?;
+		writer.write_i32::<LittleEndian>(self.procindex)?;
+		writer.write_i32::<LittleEndian>(self.physicsbone)?;
+		writer.write_i32::<LittleEndian>(self.surfacepropidx)?;
+		writer.write_i32::<LittleEndian>(self.contents)?;
+
+		for n in 0..8 {
+			writer.write_i32::<LittleEndian>(self.unused[n])?;
+		}
+
+		Ok(())
 	}
 }

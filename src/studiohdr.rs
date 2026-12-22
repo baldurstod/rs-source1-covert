@@ -1,12 +1,13 @@
 use crate::read::ReadVec3;
-use byteorder::{LittleEndian, ReadBytesExt};
-use std::io::Read;
+use crate::write::WriteVec3;
+use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
+use std::io::{Read, Write};
 
 pub struct StudioHdrT {
-	id: i32,        // Model format ID, such as "IDST" (0x49 0x44 0x53 0x54)
-	version: i32,   // Format version number, such as 48 (0x30,0x00,0x00,0x00)
-	checksum: i32,  // This has to be the same in the phy and vtx files to load!
-	name: [u8; 64], // The internal name of the model, padding with null bytes.
+	pub id: i32,        // Model format ID, such as "IDST" (0x49 0x44 0x53 0x54)
+	pub version: i32,   // Format version number, such as 48 (0x30,0x00,0x00,0x00)
+	pub checksum: i32,  // This has to be the same in the phy and vtx files to load!
+	pub name: [u8; 64], // The internal name of the model, padding with null bytes.
 
 	length: i32,
 
@@ -368,6 +369,89 @@ impl StudioHdrT {
 
 		Ok(())
 	}
+
+	pub fn to_writer(&mut self, writer: &mut impl Write) -> Result<(), Box<dyn std::error::Error>> {
+		writer.write_i32::<LittleEndian>(self.id)?;
+		writer.write_i32::<LittleEndian>(self.version)?;
+		writer.write_i32::<LittleEndian>(self.checksum)?;
+		writer.write_all(&self.name)?;
+		writer.write_i32::<LittleEndian>(self.length)?;
+		writer.write_vec3::<LittleEndian>(self.eyeposition)?;
+		writer.write_vec3::<LittleEndian>(self.illumposition)?;
+		writer.write_vec3::<LittleEndian>(self.hull_min)?;
+		writer.write_vec3::<LittleEndian>(self.hull_max)?;
+		writer.write_vec3::<LittleEndian>(self.view_bbmin)?;
+		writer.write_vec3::<LittleEndian>(self.view_bbmax)?;
+		writer.write_i32::<LittleEndian>(self.flags)?;
+		writer.write_i32::<LittleEndian>(self.num_bones)?;
+		writer.write_i32::<LittleEndian>(self.bone_index)?;
+		writer.write_i32::<LittleEndian>(self.numbonecontrollers)?;
+		writer.write_i32::<LittleEndian>(self.bonecontrollerindex)?;
+		writer.write_i32::<LittleEndian>(self.numhitboxsets)?;
+		writer.write_i32::<LittleEndian>(self.hitboxsetindex)?;
+		writer.write_i32::<LittleEndian>(self.numlocalanim)?;
+		writer.write_i32::<LittleEndian>(self.localanimindex)?;
+		writer.write_i32::<LittleEndian>(self.numlocalseq)?;
+		writer.write_i32::<LittleEndian>(self.localseqindex)?;
+		writer.write_i32::<LittleEndian>(self.activitylistversion)?;
+		writer.write_i32::<LittleEndian>(self.eventsindexed)?;
+		writer.write_i32::<LittleEndian>(self.numtextures)?;
+		writer.write_i32::<LittleEndian>(self.textureindex)?;
+		writer.write_i32::<LittleEndian>(self.numcdtextures)?;
+		writer.write_i32::<LittleEndian>(self.cdtextureindex)?;
+		writer.write_i32::<LittleEndian>(self.numskinref)?;
+		writer.write_i32::<LittleEndian>(self.numskinfamilies)?;
+		writer.write_i32::<LittleEndian>(self.skinindex)?;
+		writer.write_i32::<LittleEndian>(self.numbodyparts)?;
+		writer.write_i32::<LittleEndian>(self.bodypartindex)?;
+		writer.write_i32::<LittleEndian>(self.numlocalattachments)?;
+		writer.write_i32::<LittleEndian>(self.localattachmentindex)?;
+		writer.write_i32::<LittleEndian>(self.numlocalnodes)?;
+		writer.write_i32::<LittleEndian>(self.localnodeindex)?;
+		writer.write_i32::<LittleEndian>(self.localnodenameindex)?;
+		writer.write_i32::<LittleEndian>(self.numflexdesc)?;
+		writer.write_i32::<LittleEndian>(self.flexdescindex)?;
+		writer.write_i32::<LittleEndian>(self.numflexcontrollers)?;
+		writer.write_i32::<LittleEndian>(self.flexcontrollerindex)?;
+		writer.write_i32::<LittleEndian>(self.numflexrules)?;
+		writer.write_i32::<LittleEndian>(self.flexruleindex)?;
+		writer.write_i32::<LittleEndian>(self.numikchains)?;
+		writer.write_i32::<LittleEndian>(self.ikchainindex)?;
+		writer.write_i32::<LittleEndian>(self.nummouths)?;
+		writer.write_i32::<LittleEndian>(self.mouthindex)?;
+		writer.write_i32::<LittleEndian>(self.numlocalposeparameters)?;
+		writer.write_i32::<LittleEndian>(self.localposeparamindex)?;
+		writer.write_i32::<LittleEndian>(self.surfacepropindex)?;
+		writer.write_i32::<LittleEndian>(self.keyvalueindex)?;
+		writer.write_i32::<LittleEndian>(self.keyvaluesize)?;
+		writer.write_i32::<LittleEndian>(self.numlocalikautoplaylocks)?;
+		writer.write_i32::<LittleEndian>(self.localikautoplaylockindex)?;
+		writer.write_f32::<LittleEndian>(self.mass)?;
+		writer.write_i32::<LittleEndian>(self.contents)?;
+		writer.write_i32::<LittleEndian>(self.numincludemodels)?;
+		writer.write_i32::<LittleEndian>(self.includemodelindex)?;
+		writer.write_i32::<LittleEndian>(self.virtual_model)?;
+		writer.write_i32::<LittleEndian>(self.szanimblocknameindex)?;
+		writer.write_i32::<LittleEndian>(self.numanimblocks)?;
+		writer.write_i32::<LittleEndian>(self.animblockindex)?;
+		writer.write_i32::<LittleEndian>(self.anim_block_model)?;
+		writer.write_i32::<LittleEndian>(self.bonetablebynameindex)?;
+		writer.write_i32::<LittleEndian>(self.p_vertex_base)?;
+		writer.write_i32::<LittleEndian>(self.p_index_base)?;
+		writer.write_u8(self.constdirectionallightdot)?;
+		writer.write_u8(self.root_lod)?;
+		writer.write_u8(self.num_allowed_root_lods)?;
+		writer.write_u8(self.unused)?;
+		writer.write_i32::<LittleEndian>(self.unused4)?;
+		writer.write_i32::<LittleEndian>(self.numflexcontrollerui)?;
+		writer.write_i32::<LittleEndian>(self.flexcontrolleruiindex)?;
+		writer.write_f32::<LittleEndian>(self.fl_vert_anim_fixed_point_scale)?;
+		writer.write_i32::<LittleEndian>(self.unused3)?;
+		writer.write_i32::<LittleEndian>(self.studiohdr2index)?;
+		writer.write_i32::<LittleEndian>(self.unused2)?;
+
+		Ok(())
+	}
 }
 
 pub const HEADER2_RESERVED_STRUCT_SIZE: usize = 56 * 4;
@@ -407,7 +491,7 @@ impl StudioHdr2T {
 		}
 	}
 
-	pub fn from_reader(mut self, rdr: &mut impl Read) -> Result<(), Box<dyn std::error::Error>> {
+	pub fn from_reader(&mut self, rdr: &mut impl Read) -> Result<(), Box<dyn std::error::Error>> {
 		self.srcbonetransform_count = rdr.read_i32::<LittleEndian>()?;
 		self.srcbonetransform_index = rdr.read_i32::<LittleEndian>()?;
 		self.illumpositionattachmentindex = rdr.read_i32::<LittleEndian>()?;
@@ -417,6 +501,20 @@ impl StudioHdr2T {
 		self.m_n_bone_flex_driver_count = rdr.read_i32::<LittleEndian>()?;
 		self.m_n_bone_flex_driver_index = rdr.read_i32::<LittleEndian>()?;
 		rdr.read_exact(&mut self.reserved)?;
+
+		Ok(())
+	}
+
+	pub fn to_writer(&mut self, writer: &mut impl Write) -> Result<(), Box<dyn std::error::Error>> {
+		writer.write_i32::<LittleEndian>(self.srcbonetransform_count)?;
+		writer.write_i32::<LittleEndian>(self.srcbonetransform_index)?;
+		writer.write_i32::<LittleEndian>(self.illumpositionattachmentindex)?;
+		writer.write_f32::<LittleEndian>(self.fl_max_eye_deflection)?;
+		writer.write_i32::<LittleEndian>(self.linearbone_index)?;
+		writer.write_i32::<LittleEndian>(self.sznameindex)?;
+		writer.write_i32::<LittleEndian>(self.m_n_bone_flex_driver_count)?;
+		writer.write_i32::<LittleEndian>(self.m_n_bone_flex_driver_index)?;
+		writer.write_all(&self.reserved)?;
 
 		Ok(())
 	}

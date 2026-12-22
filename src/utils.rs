@@ -1,4 +1,4 @@
-use std::io::{Read, Seek};
+use std::io::{Read, Seek, Write};
 
 /**
  * Convert an u8 array to a string. Remove the null terminator if exist
@@ -23,3 +23,5 @@ pub fn to_null_terminated(buf: &mut [u8]) -> Result<&str, Box<dyn std::error::Er
 
 pub trait SeekRead: Seek + Read {}
 impl<T: Seek + Read> SeekRead for T {}
+pub trait SeekWrite: Seek + Write {}
+impl<T: Seek + Write> SeekWrite for T {}
