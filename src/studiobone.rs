@@ -29,7 +29,7 @@ pub struct StudioBoneT {
 }
 
 impl StudioBoneT {
-	pub fn from_reader(rdr:&mut  impl Read) -> Result<Self, Box<dyn std::error::Error>> {
+	pub fn from_reader(rdr: &mut impl Read) -> Result<Self, Box<dyn std::error::Error>> {
 		let sz_name_index = rdr.read_i32::<LittleEndian>()?;
 		let parent = rdr.read_i32::<LittleEndian>()?;
 		let mut bone_controller: [i32; 6] = [0; 6];

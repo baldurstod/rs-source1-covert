@@ -199,10 +199,92 @@ pub struct StudioHdrT {
 	/* *
 	 * As of this writing, the header is 408 bytes long in total
 	 */
-	pub bones: Vec<StudioBoneT>,
 }
 
 impl StudioHdrT {
+	pub fn new() -> Self {
+		Self {
+			id: 0,
+			version: 0,
+			checksum: 0,
+			name: [0; 64],
+			length: 0,
+			eyeposition: [0.0; 3],
+			illumposition: [0.0; 3],
+			hull_min: [0.0; 3],
+			hull_max: [0.0; 3],
+			view_bbmin: [0.0; 3],
+			view_bbmax: [0.0; 3],
+			flags: 0,
+			num_bones: 0,
+			bone_index: 0,
+			numbonecontrollers: 0,
+			bonecontrollerindex: 0,
+			numhitboxsets: 0,
+			hitboxsetindex: 0,
+			numlocalanim: 0,
+			localanimindex: 0,
+			numlocalseq: 0,
+			localseqindex: 0,
+			activitylistversion: 0,
+			eventsindexed: 0,
+			numtextures: 0,
+			textureindex: 0,
+			numcdtextures: 0,
+			cdtextureindex: 0,
+			numskinref: 0,
+			numskinfamilies: 0,
+			skinindex: 0,
+			numbodyparts: 0,
+			bodypartindex: 0,
+			numlocalattachments: 0,
+			localattachmentindex: 0,
+			numlocalnodes: 0,
+			localnodeindex: 0,
+			localnodenameindex: 0,
+			numflexdesc: 0,
+			flexdescindex: 0,
+			numflexcontrollers: 0,
+			flexcontrollerindex: 0,
+			numflexrules: 0,
+			flexruleindex: 0,
+			numikchains: 0,
+			ikchainindex: 0,
+			nummouths: 0,
+			mouthindex: 0,
+			numlocalposeparameters: 0,
+			localposeparamindex: 0,
+			surfacepropindex: 0,
+			keyvalueindex: 0,
+			keyvaluesize: 0,
+			numlocalikautoplaylocks: 0,
+			localikautoplaylockindex: 0,
+			mass: 0.0,
+			contents: 0,
+			numincludemodels: 0,
+			includemodelindex: 0,
+			virtual_model: 0,
+			szanimblocknameindex: 0,
+			numanimblocks: 0,
+			animblockindex: 0,
+			anim_block_model: 0,
+			bonetablebynameindex: 0,
+			pVertexBase: 0,
+			pIndexBase: 0,
+			constdirectionallightdot: 0,
+			rootLOD: 0,
+			numAllowedRootLODs: 0,
+			unused: 0,
+			unused4: 0,
+			numflexcontrollerui: 0,
+			flexcontrolleruiindex: 0,
+			flVertAnimFixedPointScale: 0.0,
+			unused3: 0,
+			studiohdr2index: 0,
+			unused2: 0,
+		}
+	}
+
 	pub fn from_reader(rdr: &mut impl Read) -> Result<Self, Box<dyn std::error::Error>> {
 		let mut name: [u8; 64] = [0; 64];
 
@@ -221,8 +303,8 @@ impl StudioHdrT {
 
 		let flags = rdr.read_i32::<LittleEndian>()?;
 
-		let numbones = rdr.read_i32::<LittleEndian>()?;
-		let boneindex = rdr.read_i32::<LittleEndian>()?;
+		let num_bones = rdr.read_i32::<LittleEndian>()?;
+		let bone_index = rdr.read_i32::<LittleEndian>()?;
 		let numbonecontrollers = rdr.read_i32::<LittleEndian>()?;
 		let bonecontrollerindex = rdr.read_i32::<LittleEndian>()?;
 		let numhitboxsets = rdr.read_i32::<LittleEndian>()?;
@@ -302,8 +384,8 @@ impl StudioHdrT {
 		println!("view_bbmin: {:?}", view_bbmin);
 		println!("view_bbmax: {:?}", view_bbmax);
 		println!("flags: {flags}");
-		println!("numbones: {numbones}");
-		println!("boneindex: {boneindex}");
+		println!("numbones: {num_bones}");
+		println!("boneindex: {bone_index}");
 		println!("numbonecontrollers: {numbonecontrollers}");
 		println!("bonecontrollerindex: {bonecontrollerindex}");
 		println!("numhitboxsets: {numhitboxsets}");
@@ -383,8 +465,8 @@ impl StudioHdrT {
 			view_bbmin,
 			view_bbmax,
 			flags,
-			num_bones: numbones,
-			bone_index: boneindex,
+			num_bones,
+			bone_index,
 			numbonecontrollers,
 			bonecontrollerindex,
 			numhitboxsets,
@@ -449,12 +531,13 @@ impl StudioHdrT {
 			unused3,
 			studiohdr2index,
 			unused2,
-			bones: Vec::new(),
 		})
 	}
 }
 
-pub struct Studiohdr2T {
+pub const HEADER2_RESERVED_STRUCT_SIZE: usize = 56 * 4;
+
+pub struct StudioHdr2T {
 	// ??
 	srcbonetransform_count: i32,
 	srcbonetransform_index: i32,
@@ -471,10 +554,24 @@ pub struct Studiohdr2T {
 	m_n_bone_flex_driver_count: i32,
 	m_n_bone_flex_driver_index: i32,
 
-	reserved: [u8; 56 * 4],
+	reserved: [u8; HEADER2_RESERVED_STRUCT_SIZE],
 }
 
-impl Studiohdr2T {
+impl StudioHdr2T {
+	pub fn new() -> Self {
+		Self {
+			srcbonetransform_count: 0,
+			srcbonetransform_index: 0,
+			illumpositionattachmentindex: 0,
+			fl_max_eye_deflection: 0.0,
+			linearbone_index: 0,
+			sznameindex: 0,
+			m_n_bone_flex_driver_count: 0,
+			m_n_bone_flex_driver_index: 0,
+			reserved: [0; HEADER2_RESERVED_STRUCT_SIZE],
+		}
+	}
+
 	pub fn from_reader(mut rdr: impl Read) -> Result<Self, Box<dyn std::error::Error>> {
 		let srcbonetransform_count = rdr.read_i32::<LittleEndian>()?;
 		let srcbonetransform_index = rdr.read_i32::<LittleEndian>()?;
@@ -484,7 +581,7 @@ impl Studiohdr2T {
 		let sznameindex = rdr.read_i32::<LittleEndian>()?;
 		let m_n_bone_flex_driver_count = rdr.read_i32::<LittleEndian>()?;
 		let m_n_bone_flex_driver_index = rdr.read_i32::<LittleEndian>()?;
-		let mut reserved: [u8; 56 * 4] = [0; 56 * 4];
+		let mut reserved: [u8; HEADER2_RESERVED_STRUCT_SIZE] = [0; HEADER2_RESERVED_STRUCT_SIZE];
 		rdr.read_exact(&mut reserved)?;
 
 		println!("srcbonetransform_count: {srcbonetransform_count}");
@@ -497,7 +594,7 @@ impl Studiohdr2T {
 		println!("m_n_bone_flex_driver_index: {m_n_bone_flex_driver_index}");
 		println!("unknown_buffer: {:?}", reserved);
 
-		Ok(Studiohdr2T {
+		Ok(StudioHdr2T {
 			srcbonetransform_count,
 			srcbonetransform_index,
 			illumpositionattachmentindex,

@@ -1,4 +1,7 @@
-use crate::mdl::read_mdl;
+use crate::{
+	mdl::StudioMdl,
+	studiohdr::{StudioHdr2T, StudioHdrT},
+};
 use std::{fs::File, io::BufReader};
 
 mod mdl;
@@ -15,11 +18,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	Ok(())
 }
 
-fn covert_mdl(mut mdl: File) -> Result<(), Box<dyn std::error::Error>> {
-
+fn covert_mdl(mdl: File) -> Result<(), Box<dyn std::error::Error>> {
 	let mut reader = BufReader::new(mdl);
+	let studio_mdl = StudioMdl {
+		header: StudioHdrT::new(),
+		header2: StudioHdr2T::new(),
+		bones: Vec::new(),
+	};
 
-	read_mdl(&mut reader)?;
+	studio_mdl.from_reader(&mut reader)?;
 
 	Ok(())
 }
