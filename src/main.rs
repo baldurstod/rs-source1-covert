@@ -1,5 +1,5 @@
 use crate::mdl::read_mdl;
-use std::fs::File;
+use std::{fs::File, io::BufReader};
 
 mod mdl;
 mod read;
@@ -15,8 +15,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	Ok(())
 }
 
-fn covert_mdl(mdl: File) -> Result<(), Box<dyn std::error::Error>> {
-	read_mdl(mdl)?;
+fn covert_mdl(mut mdl: File) -> Result<(), Box<dyn std::error::Error>> {
+
+	let mut reader = BufReader::new(mdl);
+
+	read_mdl(&mut reader)?;
 
 	Ok(())
 }

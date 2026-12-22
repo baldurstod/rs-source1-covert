@@ -1,12 +1,12 @@
 use crate::studiobone::StudioBoneT;
 use crate::studiohdr::StudioHdrT;
-use std::fs::File;
-use std::io::{Seek, SeekFrom};
+use crate::utils::SeekRead;
+use std::io::{SeekFrom};
 
 pub const BONE_STRUCT_SIZE: u64 = 216;
 
-pub fn read_mdl(mut mdl: File) -> Result<(), Box<dyn std::error::Error>> {
-	let mut header = StudioHdrT::from_reader(&mdl)?;
+pub fn read_mdl(mdl: &mut  impl SeekRead) -> Result<(), Box<dyn std::error::Error>> {
+	let mut header = StudioHdrT::from_reader(mdl)?;
 
 	if header.num_bones > 0 {
 		mdl.seek(SeekFrom::Start(408))?;
@@ -27,7 +27,7 @@ pub fn read_mdl(mut mdl: File) -> Result<(), Box<dyn std::error::Error>> {
 
 	for n in 0..num_bones {
 		mdl.seek(SeekFrom::Start(bone_index + n * BONE_STRUCT_SIZE))?;
-		let bone = StudioBoneT::from_reader(&mdl)?;
+		let bone = StudioBoneT::from_reader(mdl)?;
 		header.bones.push(bone);
 	}
 

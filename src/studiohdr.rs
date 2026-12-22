@@ -203,7 +203,7 @@ pub struct StudioHdrT {
 }
 
 impl StudioHdrT {
-	pub fn from_reader(mut rdr: impl Read) -> Result<Self, Box<dyn std::error::Error>> {
+	pub fn from_reader(rdr: &mut impl Read) -> Result<Self, Box<dyn std::error::Error>> {
 		let mut name: [u8; 64] = [0; 64];
 
 		let id = rdr.read_i32::<LittleEndian>()?;
