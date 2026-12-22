@@ -1,12 +1,11 @@
-use byteorder::{ByteOrder, LittleEndian, ReadBytesExt};
+use crate::read::ReadVec3;
+use crate::studiobone::StudioBoneT;
+use crate::utils::to_null_terminated;
+use byteorder::{LittleEndian, ReadBytesExt};
+use std::io::Read;
 use std::println;
-use std::{
-	io::{self, Read},
-};
 
-pub const BONE_STRUCT_SIZE: u32 = 216;
-
-pub struct StudiohdrT {
+pub struct StudioHdrT {
 	id: i32,        // Model format ID, such as "IDST" (0x49 0x44 0x53 0x54)
 	version: i32,   // Format version number, such as 48 (0x30,0x00,0x00,0x00)
 	checksum: i32,  // This has to be the same in the phy and vtx files to load!
@@ -35,8 +34,8 @@ pub struct StudiohdrT {
 	 * Note that indexes/counts are not always paired and ordered consistently.
 	 */
 	// mstudiobone_t
-	numbones: i32,  // Number of data sections (of type mstudiobone_t)
-	boneindex: i32, // Offset of first data section
+	pub num_bones: i32,  // Number of data sections (of type mstudiobone_t)
+	pub bone_index: i32, // Offset of first data section
 
 	// mstudiobonecontroller_t
 	numbonecontrollers: i32,
@@ -147,7 +146,7 @@ pub struct StudiohdrT {
 	numincludemodels: i32,
 	includemodelindex: i32,
 
-	virtualModel: i32, // Placeholder for mutable-void*
+	virtual_model: i32, // Placeholder for mutable-void*
 	// Note that the SDK only compiles as 32-bit, so an int and a pointer are the same size (4 bytes)
 
 	// for demand loaded animation blocks
@@ -157,7 +156,7 @@ pub struct StudiohdrT {
 	numanimblocks: i32,
 	animblockindex: i32,
 
-	animblockModel: i32, // Placeholder for mutable-void*
+	anim_block_model: i32, // Placeholder for mutable-void*
 
 	// Points to a series of bytes?
 	bonetablebynameindex: i32,
@@ -200,9 +199,10 @@ pub struct StudiohdrT {
 	/* *
 	 * As of this writing, the header is 408 bytes long in total
 	 */
+	pub bones: Vec<StudioBoneT>,
 }
 
-impl StudiohdrT {
+impl StudioHdrT {
 	pub fn from_reader(mut rdr: impl Read) -> Result<Self, Box<dyn std::error::Error>> {
 		let mut name: [u8; 64] = [0; 64];
 
@@ -269,11 +269,11 @@ impl StudiohdrT {
 		let contents: i32 = rdr.read_i32::<LittleEndian>()?;
 		let numincludemodels: i32 = rdr.read_i32::<LittleEndian>()?;
 		let includemodelindex: i32 = rdr.read_i32::<LittleEndian>()?;
-		let virtualModel: i32 = rdr.read_i32::<LittleEndian>()?;
+		let virtual_model: i32 = rdr.read_i32::<LittleEndian>()?;
 		let szanimblocknameindex: i32 = rdr.read_i32::<LittleEndian>()?;
 		let numanimblocks: i32 = rdr.read_i32::<LittleEndian>()?;
 		let animblockindex: i32 = rdr.read_i32::<LittleEndian>()?;
-		let animblockModel: i32 = rdr.read_i32::<LittleEndian>()?;
+		let anim_block_model: i32 = rdr.read_i32::<LittleEndian>()?;
 		let bonetablebynameindex: i32 = rdr.read_i32::<LittleEndian>()?;
 		let pVertexBase: i32 = rdr.read_i32::<LittleEndian>()?;
 		let pIndexBase: i32 = rdr.read_i32::<LittleEndian>()?;
@@ -350,11 +350,11 @@ impl StudiohdrT {
 		println!("contents: {contents}");
 		println!("numincludemodels: {numincludemodels}");
 		println!("includemodelindex: {includemodelindex}");
-		println!("virtualModel: {virtualModel}");
+		println!("virtual_model: {virtual_model}");
 		println!("szanimblocknameindex: {szanimblocknameindex}");
 		println!("numanimblocks: {numanimblocks}");
 		println!("animblockindex: {animblockindex}");
-		println!("animblockModel: {animblockModel}");
+		println!("anim_block_model: {anim_block_model}");
 		println!("bonetablebynameindex: {bonetablebynameindex}");
 		println!("pVertexBase: {pVertexBase}");
 		println!("pIndexBase: {pIndexBase}");
@@ -370,7 +370,7 @@ impl StudiohdrT {
 		println!("studiohdr2index: {studiohdr2index}");
 		println!("unused2: {unused2}");
 
-		Ok(StudiohdrT {
+		Ok(StudioHdrT {
 			id,
 			version,
 			checksum,
@@ -383,8 +383,8 @@ impl StudiohdrT {
 			view_bbmin,
 			view_bbmax,
 			flags,
-			numbones,
-			boneindex,
+			num_bones: numbones,
+			bone_index: boneindex,
 			numbonecontrollers,
 			bonecontrollerindex,
 			numhitboxsets,
@@ -430,11 +430,11 @@ impl StudiohdrT {
 			contents,
 			numincludemodels,
 			includemodelindex,
-			virtualModel,
+			virtual_model,
 			szanimblocknameindex,
 			numanimblocks,
 			animblockindex,
-			animblockModel,
+			anim_block_model,
 			bonetablebynameindex,
 			pVertexBase,
 			pIndexBase,
@@ -449,6 +449,7 @@ impl StudiohdrT {
 			unused3,
 			studiohdr2index,
 			unused2,
+			bones: Vec::new(),
 		})
 	}
 }
@@ -509,39 +510,3 @@ impl Studiohdr2T {
 		})
 	}
 }
-
-/**
- * Convert an u8 array to a string. Remove the null terminator if exist
- */
-fn to_null_terminated(buf: &mut [u8]) -> Result<&str, Box<dyn std::error::Error>> {
-	// Convert the string
-	let s = str::from_utf8(buf)?;
-
-	// Find the first \0
-	let s1 = match s.find('\0') {
-		// None found: return the string as is
-		None => s,
-		// Return the string up until the null terminator
-		Some(pos) => {
-			let (s1, _) = s.split_at(pos);
-			s1
-		}
-	};
-
-	Ok(s1)
-}
-
-pub trait ReadVec3: io::Read {
-	#[inline]
-	fn read_vec3<T: ByteOrder>(&mut self) -> io::Result<[f32; 3]> {
-		let x = self.read_f32::<T>()?;
-		let y = self.read_f32::<T>()?;
-		let z = self.read_f32::<T>()?;
-
-		Ok([x, y, z])
-	}
-}
-
-/// All types that implement `Read` get methods defined in `ReadVec3`
-/// for free.
-impl<R: io::Read + ?Sized> ReadVec3 for R {}

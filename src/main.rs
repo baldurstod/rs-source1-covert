@@ -2,7 +2,10 @@ use crate::mdl::read_mdl;
 use std::fs::File;
 
 mod mdl;
-mod studio;
+mod read;
+mod studiobone;
+mod studiohdr;
+mod utils;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let f = File::open("var/warpops_style_1.mdl")?;
