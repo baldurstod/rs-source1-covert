@@ -15,30 +15,30 @@ pub struct StudioMdl {
 impl StudioMdl {
 	pub fn from_reader(
 		mut self,
-		mdl: &mut impl SeekRead,
+		rdr: &mut impl SeekRead,
 	) -> Result<(), Box<dyn std::error::Error>> {
-		let header = StudioHdrT::from_reader(mdl)?;
+		self.header.from_reader(rdr)?;
 
-		if header.num_bones > 0 {
-			mdl.seek(SeekFrom::Start(408))?;
+		if self.header.studiohdr2index > 0 {
+			self.header2.from_reader(rdr)?;
 		}
 
 		let bone_index: u64;
 		let num_bones: u64;
 
-		match u64::try_from(header.bone_index).ok() {
+		match u64::try_from(self.header.bone_index).ok() {
 			Some(value) => bone_index = value,
-			None => panic!("origin not found!"),
+			None => return Err(Box::from("unable to convert bone index")),
 		}
 
-		match u64::try_from(header.num_bones).ok() {
+		match u64::try_from(self.header.num_bones).ok() {
 			Some(value) => num_bones = value,
-			None => panic!("origin not found!"),
+			None => return Err(Box::from("unable to convert num bone")),
 		}
 
 		for n in 0..num_bones {
-			mdl.seek(SeekFrom::Start(bone_index + n * BONE_STRUCT_SIZE))?;
-			let bone = StudioBoneT::from_reader(mdl)?;
+			rdr.seek(SeekFrom::Start(bone_index + n * BONE_STRUCT_SIZE))?;
+			let bone = StudioBoneT::from_reader(rdr)?;
 			self.bones.push(bone);
 		}
 
