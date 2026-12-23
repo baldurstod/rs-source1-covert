@@ -5,3 +5,4 @@ edition = "2024"
 
 [dependencies]
 byteorder = "1.5.1"
+cmp = "1.0.0"

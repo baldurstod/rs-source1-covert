@@ -54,7 +54,10 @@ impl StudioMdl {
 		writer: &mut impl SeekWrite,
 	) -> Result<(), Box<dyn std::error::Error>> {
 		self.header.to_writer(writer)?;
-		self.header2.to_writer(writer)?;
+
+		if self.header.studiohdr2index > 0 {
+			self.header2.to_writer(writer)?;
+		}
 
 		let bone_index: u64;
 

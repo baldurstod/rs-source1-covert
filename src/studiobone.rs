@@ -10,15 +10,15 @@ pub struct StudioBoneT {
 	bone_controller: [i32; 6], // bone controller index, -1 == none
 
 	// default values
-	pos: [f32; 3],
-	quat: [f32; 4],
-	rot: [f32; 3],
+	pub pos: [f32; 3],
+	pub quat: [f32; 4],
+	pub rot: [f32; 3],
 	// compression scale
-	pos_scale: [f32; 3],
-	rot_scale: [f32; 3],
+	pub pos_scale: [f32; 3],
+	pub rot_scale: [f32; 3],
 
-	pose_to_bone: [f32; 12],
-	q_lignment: [f32; 4],
+	pub pose_to_bone: [f32; 12],
+	pub q_lignment: [f32; 4],
 	flags: i32,
 	proctype: i32,
 	procindex: i32,      // procedural rule

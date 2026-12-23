@@ -473,7 +473,7 @@ pub struct StudioHdr2T {
 	m_n_bone_flex_driver_count: i32,
 	m_n_bone_flex_driver_index: i32,
 
-	reserved: [u8; HEADER2_RESERVED_STRUCT_SIZE],
+	pub reserved: [u8; HEADER2_RESERVED_STRUCT_SIZE],
 }
 
 impl StudioHdr2T {
