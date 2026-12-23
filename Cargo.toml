@@ -5,4 +5,5 @@ edition = "2024"
 
 [dependencies]
 byteorder = "1.5.1"
+clap = { version = "4.6.10", features = ["derive"] }
 cmp = "1.0.0"

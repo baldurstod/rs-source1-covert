@@ -191,7 +191,7 @@ pub struct StudioHdrT {
 	 * follows this studiohdr_t
 	 */
 	// studiohdr2_t
-	pub studiohdr2index: i32,
+	pub studio_hdr2_index: i32,
 
 	unused2: i32,
 	/* *
@@ -278,7 +278,7 @@ impl StudioHdrT {
 			flexcontrolleruiindex: 0,
 			fl_vert_anim_fixed_point_scale: 0.0,
 			unused3: 0,
-			studiohdr2index: 0,
+			studio_hdr2_index: 0,
 			unused2: 0,
 		}
 	}
@@ -364,7 +364,7 @@ impl StudioHdrT {
 		self.flexcontrolleruiindex = rdr.read_i32::<LittleEndian>()?;
 		self.fl_vert_anim_fixed_point_scale = rdr.read_f32::<LittleEndian>()?;
 		self.unused3 = rdr.read_i32::<LittleEndian>()?;
-		self.studiohdr2index = rdr.read_i32::<LittleEndian>()?;
+		self.studio_hdr2_index = rdr.read_i32::<LittleEndian>()?;
 		self.unused2 = rdr.read_i32::<LittleEndian>()?;
 
 		Ok(())
@@ -447,7 +447,7 @@ impl StudioHdrT {
 		writer.write_i32::<LittleEndian>(self.flexcontrolleruiindex)?;
 		writer.write_f32::<LittleEndian>(self.fl_vert_anim_fixed_point_scale)?;
 		writer.write_i32::<LittleEndian>(self.unused3)?;
-		writer.write_i32::<LittleEndian>(self.studiohdr2index)?;
+		writer.write_i32::<LittleEndian>(self.studio_hdr2_index)?;
 		writer.write_i32::<LittleEndian>(self.unused2)?;
 
 		Ok(())

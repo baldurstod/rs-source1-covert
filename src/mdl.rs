@@ -37,7 +37,7 @@ impl StudioMdl {
 	) -> Result<(), Box<dyn std::error::Error>> {
 		self.header.from_reader(rdr)?;
 
-		if self.header.studiohdr2index > 0 {
+		if self.header.studio_hdr2_index > 0 {
 			self.header2.from_reader(rdr)?;
 		}
 
@@ -111,7 +111,7 @@ impl StudioMdl {
 	) -> Result<(), Box<dyn std::error::Error>> {
 		self.header.to_writer(writer)?;
 
-		if self.header.studiohdr2index > 0 {
+		if self.header.studio_hdr2_index > 0 {
 			self.header2.to_writer(writer)?;
 		}
 
@@ -146,5 +146,31 @@ impl StudioMdl {
 		}
 
 		Ok(())
+	}
+
+	pub fn get_bone_offset(&mut self, id: u64) -> Result<u64, Box<dyn std::error::Error>> {
+		let bone_index: u64;
+
+		match u64::try_from(self.header.bone_index).ok() {
+			Some(value) => bone_index = value,
+			None => return Err(Box::from("unable to convert bone index")),
+		}
+
+		Ok(bone_index + id * BONE_STRUCT_SIZE)
+	}
+
+	pub fn get_header2_reserved_offset(&mut self) -> Result<u64, Box<dyn std::error::Error>> {
+		let studio_hdr2_index: u64;
+
+		match u64::try_from(self.header.studio_hdr2_index).ok() {
+			Some(value) => studio_hdr2_index = value,
+			None => return Err(Box::from("unable to convert header2 index")),
+		}
+
+		if studio_hdr2_index == 0 {
+			return Ok(0);
+		} else {
+			return Ok(studio_hdr2_index + 8 * 4);
+		}
 	}
 }

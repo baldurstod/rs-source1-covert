@@ -1,9 +1,17 @@
+use byteorder::WriteBytesExt;
+
 use crate::{
 	mdl::StudioMdl,
 	studiobone::StudioBoneT,
 	studiohdr::{HEADER2_RESERVED_STRUCT_SIZE, StudioHdr2T, StudioHdrT},
+	utils::SeekWrite,
 };
-use std::{cmp, println};
+use clap::Parser;
+use std::{
+	cmp, env, fs,
+	io::{BufWriter, Read, Seek, SeekFrom, Write},
+	println,
+};
 use std::{fs::File, io::BufReader};
 
 mod mdl;
@@ -17,59 +25,115 @@ mod write;
 
 pub const DATA_LENGTH: usize = 32;
 
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Args {
+	#[arg(short, long)]
+	input: String,
+
+	#[arg(short, long)]
+	output: String,
+
+	#[arg(short, long)]
+	user: u64,
+
+	#[arg(long)]
+	item: u64,
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-	let input_mdl = File::open("var/scout.mdl")?;
-	let output_mdl = File::create("var/scout_out.mdl")?;
+	let args = Args::parse();
 
-	let test = "Testing with a very long string to see if we have an overflow. Are we here yet ? Not quite, we are one hundred chars in and the buffer is two hundred twenty four chars long. The first pipe is included, the second is dropped|| See ? No you don't see this part in the file.".as_bytes();
+	let input_path = args.input;
+	let output_path = args.output;
 
-	let mut data: [u8; DATA_LENGTH] = [0; DATA_LENGTH];
-	data.copy_from_slice(&test[..DATA_LENGTH]);
-	covert_mdl(input_mdl, output_mdl, data)?;
+	let input_mdl = File::open(input_path)?;
+	let output_mdl = File::create(output_path)?;
+
+	let user_id = args.user;
+	let item_id = args.item;
+
+	let user_id_bytes = &user_id.to_le_bytes();
+	let item_id_bytes = &item_id.to_le_bytes();
+
+	//let test = "Testing with a very long string to see if we have an overflow. Are we here yet ? Not quite, we are one hundred chars in and the buffer is two hundred twenty four chars long. The first pipe is included, the second is dropped|| See ? No you don't see this part in the file.".as_bytes();
+
+	let result = format!(
+		"This item was originally posted on https://workshop.tf by user https://steamcommunity.com/profiles/{} item https://steamcommunity.com/sharedfiles/filedetails/?id={}",
+		user_id, item_id
+	);
+	let long_string = result.as_bytes();
+
+	// Copy short data
+	let mut short_data = [0; DATA_LENGTH];
+	short_data[0..8].copy_from_slice(&user_id_bytes[0..8]);
+	short_data[8..16].copy_from_slice(&item_id_bytes[0..8]);
+
+	// Copy long data
+	let long_len = cmp::min(long_string.len(), HEADER2_RESERVED_STRUCT_SIZE);
+	let mut long_data = [0; HEADER2_RESERVED_STRUCT_SIZE];
+	long_data[..long_len].copy_from_slice(&long_string[..long_len]);
+
+	covert_mdl(input_mdl, output_mdl, short_data, long_data)?;
 
 	Ok(())
 }
 
 fn covert_mdl(
 	input_mdl: File,
-	mut output_mdl: File,
-	data: [u8; DATA_LENGTH],
+	output_mdl: File,
+	short_data: [u8; DATA_LENGTH],
+	long_data: [u8; HEADER2_RESERVED_STRUCT_SIZE],
 ) -> Result<(), Box<dyn std::error::Error>> {
 	let mut reader = BufReader::new(input_mdl);
+	let mut writer = BufWriter::new(output_mdl);
 	let mut studio_mdl: StudioMdl = StudioMdl::new();
+
+	// Write everything from input to output
+	let mut buf: Vec<u8> = Vec::new();
+	reader.read_to_end(&mut buf)?;
+	writer.write_all(&buf)?;
+
+	// Reset reader and writer cursor
+	reader.seek(SeekFrom::Start(0))?;
+	writer.seek(SeekFrom::Start(0))?;
 
 	studio_mdl.from_reader(&mut reader)?;
 
-	/*
-	let len = cmp::min(data.len(), HEADER2_RESERVED_STRUCT_SIZE);
-	studio_mdl.header2.reserved[..len].copy_from_slice(&data[..len]);
-	covert_bones(&mut studio_mdl, data)?;
-	*/
+	// Write data in the reserved part of the mdl header 2
+	let offset = studio_mdl.get_header2_reserved_offset()?;
+	writer.seek(SeekFrom::Start(offset))?;
+	writer.write_all(&long_data[..HEADER2_RESERVED_STRUCT_SIZE])?;
 
-	studio_mdl.to_writer(&mut output_mdl)?;
+	covert_bones(&mut studio_mdl, short_data, &mut writer)?;
 
 	Ok(())
 }
 
 fn covert_bones(
-	mdl: &mut StudioMdl,
-	data: [u8; DATA_LENGTH],
+	studio_mdl: &mut StudioMdl,
+	short_data: [u8; DATA_LENGTH],
+	writer: &mut impl SeekWrite,
 ) -> Result<(), Box<dyn std::error::Error>> {
-	for bone in mdl.bones.iter_mut() {
-		let mut index = 0;
-		bone.pos = covert_vec3(bone.pos, data, &mut index)?;
-		bone.quat = covert_vec4(bone.quat, data, &mut index)?;
-		bone.rot = covert_vec3(bone.rot, data, &mut index)?;
-		bone.pos_scale = covert_vec3(bone.pos_scale, data, &mut index)?;
-		bone.rot_scale = covert_vec3(bone.rot_scale, data, &mut index)?;
-		bone.pose_to_bone = covert_mat3x4(bone.pose_to_bone, data, &mut index)?;
-		bone.q_lignment = covert_vec4(bone.q_lignment, data, &mut index)?;
+	for i in 0..studio_mdl.bones.len() {
+		// Get the bone offset
+		let mut offset = studio_mdl.get_bone_offset(i as u64)?;
+
+		// Skip to the first floating point value
+		offset += 8 * 4;
+		writer.seek(SeekFrom::Start(offset))?;
+
+		// pos, quat, rot, pos_scale, rot_scale, pose_to_bone, q_lignment are 32 contiguous floats
+		for n in 0..32 {
+			writer.write_u8(short_data[n])?;
+			writer.seek_relative(3)?;
+		}
 	}
 
 	Ok(())
 }
 
-fn covert_vec3(
+fn _covert_vec3(
 	mut vec: [f32; 3],
 	data: [u8; DATA_LENGTH],
 	index: &mut usize,
@@ -85,7 +149,7 @@ fn covert_vec3(
 	Ok(vec)
 }
 
-fn covert_vec4(
+fn _covert_vec4(
 	mut vec: [f32; 4],
 	data: [u8; DATA_LENGTH],
 	index: &mut usize,
@@ -101,7 +165,7 @@ fn covert_vec4(
 	Ok(vec)
 }
 
-fn covert_mat3x4(
+fn _covert_mat3x4(
 	mut vec: [f32; 12],
 	data: [u8; DATA_LENGTH],
 	index: &mut usize,
