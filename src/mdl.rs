@@ -1,22 +1,32 @@
 use crate::studiobone::StudioBoneT;
+use crate::studiocontroller::StudioController;
 use crate::studiohdr::StudioHdr2T;
 use crate::studiohdr::StudioHdrT;
 use crate::utils::SeekRead;
 use crate::utils::SeekWrite;
 use std::io::SeekFrom;
-use std::io::Write;
-use std::print;
 use std::println;
 
 pub const BONE_STRUCT_SIZE: u64 = 216;
+pub const CONTROLLER_STRUCT_SIZE: u64 = 14*4;
 
 pub struct StudioMdl {
 	pub header: StudioHdrT,
 	pub header2: StudioHdr2T,
 	pub bones: Vec<StudioBoneT>,
+	pub controllers: Vec<StudioController>,
 }
 
 impl StudioMdl {
+	pub fn new() -> Self {
+		Self {
+			header: StudioHdrT::new(),
+			header2: StudioHdr2T::new(),
+			bones: Vec::new(),
+			controllers: Vec::new(),
+		}
+	}
+
 	pub fn from_reader(
 		&mut self,
 		rdr: &mut impl SeekRead,
@@ -44,6 +54,28 @@ impl StudioMdl {
 			rdr.seek(SeekFrom::Start(bone_index + n * BONE_STRUCT_SIZE))?;
 			let bone = StudioBoneT::from_reader(rdr)?;
 			self.bones.push(bone);
+		}
+
+		let num_bone_controllers: u64;
+		let bone_controller_index: u64;
+
+		match u64::try_from(self.header.bone_controller_index).ok() {
+			Some(value) => bone_controller_index = value,
+			None => return Err(Box::from("unable to convert controller index")),
+		}
+
+		match u64::try_from(self.header.num_bone_controllers).ok() {
+			Some(value) => num_bone_controllers = value,
+			None => return Err(Box::from("unable to convert controller bone")),
+		}
+
+
+		println!("num_bone_controllers {num_bone_controllers}");
+
+		for n in 0..num_bone_controllers {
+			rdr.seek(SeekFrom::Start(bone_controller_index + n * CONTROLLER_STRUCT_SIZE))?;
+			let controller = StudioController::from_reader(rdr)?;
+			self.controllers.push(controller);
 		}
 
 		Ok(())

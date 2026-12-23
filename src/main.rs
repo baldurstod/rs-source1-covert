@@ -9,6 +9,7 @@ use std::{fs::File, io::BufReader};
 mod mdl;
 mod read;
 mod studiobone;
+mod studiocontroller;
 mod studiohdr;
 mod utils;
 mod write;
@@ -16,8 +17,8 @@ mod write;
 pub const DATA_LENGTH: usize = 32;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-	let input_mdl = File::open("var/warpops_style_1.mdl")?;
-	let output_mdl = File::create("var/warpops_style_1_out.mdl")?;
+	let input_mdl = File::open("var/scout.mdl")?;
+	let output_mdl = File::create("var/scout_out.mdl")?;
 
 	let test = "Testing with a very long string to see if we have an overflow. Are we here yet ? Not quite, we are one hundred chars in and the buffer is two hundred twenty four chars long. The first pipe is included, the second is dropped|| See ? No you don't see this part in the file.".as_bytes();
 
@@ -34,18 +35,15 @@ fn covert_mdl(
 	data: [u8; DATA_LENGTH],
 ) -> Result<(), Box<dyn std::error::Error>> {
 	let mut reader = BufReader::new(input_mdl);
-	let mut studio_mdl: StudioMdl = StudioMdl {
-		header: StudioHdrT::new(),
-		header2: StudioHdr2T::new(),
-		bones: Vec::new(),
-	};
+	let mut studio_mdl: StudioMdl = StudioMdl::new();
 
 	studio_mdl.from_reader(&mut reader)?;
 
+	/*
 	let len = cmp::min(data.len(), HEADER2_RESERVED_STRUCT_SIZE);
 	studio_mdl.header2.reserved[..len].copy_from_slice(&data[..len]);
-
 	covert_bones(&mut studio_mdl, data)?;
+	*/
 
 	studio_mdl.to_writer(&mut output_mdl)?;
 
@@ -75,7 +73,6 @@ fn covert_vec3(
 	data: [u8; DATA_LENGTH],
 	index: &mut usize,
 ) -> Result<[f32; 3], Box<dyn std::error::Error>> {
-
 	for n in 0..3 {
 		let mut bytes = vec[n].to_le_bytes();
 		println!("bytes {:?} index {index}", bytes);
@@ -92,7 +89,6 @@ fn covert_vec4(
 	data: [u8; DATA_LENGTH],
 	index: &mut usize,
 ) -> Result<[f32; 4], Box<dyn std::error::Error>> {
-
 	for n in 0..4 {
 		let mut bytes = vec[n].to_le_bytes();
 		println!("bytes {:?} index {index}", bytes);
@@ -109,7 +105,6 @@ fn covert_mat3x4(
 	data: [u8; DATA_LENGTH],
 	index: &mut usize,
 ) -> Result<[f32; 12], Box<dyn std::error::Error>> {
-
 	for n in 0..12 {
 		let mut bytes = vec[n].to_le_bytes();
 		println!("bytes {:?} index {index}", bytes);
