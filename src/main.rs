@@ -11,6 +11,7 @@ mod read;
 mod studiobone;
 mod studiocontroller;
 mod studiohdr;
+mod studiohitboxset;
 mod utils;
 mod write;
 

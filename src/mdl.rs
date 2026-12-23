@@ -2,19 +2,22 @@ use crate::studiobone::StudioBoneT;
 use crate::studiocontroller::StudioController;
 use crate::studiohdr::StudioHdr2T;
 use crate::studiohdr::StudioHdrT;
+use crate::studiohitboxset::StudioHitboxSet;
 use crate::utils::SeekRead;
 use crate::utils::SeekWrite;
 use std::io::SeekFrom;
 use std::println;
 
 pub const BONE_STRUCT_SIZE: u64 = 216;
-pub const CONTROLLER_STRUCT_SIZE: u64 = 14*4;
+pub const CONTROLLER_STRUCT_SIZE: u64 = 14 * 4;
+pub const HITBOX_SET_STRUCT_SIZE: u64 = 12;
 
 pub struct StudioMdl {
 	pub header: StudioHdrT,
 	pub header2: StudioHdr2T,
 	pub bones: Vec<StudioBoneT>,
 	pub controllers: Vec<StudioController>,
+	pub hitbox_sets: Vec<StudioHitboxSet>,
 }
 
 impl StudioMdl {
@@ -24,6 +27,7 @@ impl StudioMdl {
 			header2: StudioHdr2T::new(),
 			bones: Vec::new(),
 			controllers: Vec::new(),
+			hitbox_sets: Vec::new(),
 		}
 	}
 
@@ -69,13 +73,33 @@ impl StudioMdl {
 			None => return Err(Box::from("unable to convert controller bone")),
 		}
 
-
-		println!("num_bone_controllers {num_bone_controllers}");
-
 		for n in 0..num_bone_controllers {
-			rdr.seek(SeekFrom::Start(bone_controller_index + n * CONTROLLER_STRUCT_SIZE))?;
+			rdr.seek(SeekFrom::Start(
+				bone_controller_index + n * CONTROLLER_STRUCT_SIZE,
+			))?;
 			let controller = StudioController::from_reader(rdr)?;
 			self.controllers.push(controller);
+		}
+
+		let num_hitbox_sets: u64;
+		let hitbox_set_index: u64;
+
+		match u64::try_from(self.header.num_hitbox_sets).ok() {
+			Some(value) => num_hitbox_sets = value,
+			None => return Err(Box::from("unable to convert hitbox set count")),
+		}
+
+		match u64::try_from(self.header.hitbox_set_index).ok() {
+			Some(value) => hitbox_set_index = value,
+			None => return Err(Box::from("unable to convert hitbox set index")),
+		}
+
+		for n in 0..num_hitbox_sets {
+			rdr.seek(SeekFrom::Start(
+				hitbox_set_index + n * HITBOX_SET_STRUCT_SIZE,
+			))?;
+			let hitbox_set = StudioHitboxSet::from_reader(rdr)?;
+			self.hitbox_sets.push(hitbox_set);
 		}
 
 		Ok(())
@@ -104,6 +128,21 @@ impl StudioMdl {
 			))?;
 
 			bone.to_writer(writer)?;
+		}
+
+		let bone_controller_index: u64;
+
+		match u64::try_from(self.header.bone_controller_index).ok() {
+			Some(value) => bone_controller_index = value,
+			None => return Err(Box::from("unable to convert controller index")),
+		}
+
+		for (pos, controller) in self.controllers.iter_mut().enumerate() {
+			writer.seek(SeekFrom::Start(
+				bone_controller_index + (pos as u64) * CONTROLLER_STRUCT_SIZE,
+			))?;
+
+			controller.to_writer(writer)?;
 		}
 
 		Ok(())

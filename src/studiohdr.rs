@@ -40,8 +40,8 @@ pub struct StudioHdrT {
 	pub bone_controller_index: i32,
 
 	// mstudiohitboxset_t
-	numhitboxsets: i32,
-	hitboxsetindex: i32,
+	pub num_hitbox_sets: i32,
+	pub hitbox_set_index: i32,
 
 	// mstudioanimdesc_t
 	numlocalanim: i32,
@@ -218,8 +218,8 @@ impl StudioHdrT {
 			bone_index: 0,
 			num_bone_controllers: 0,
 			bone_controller_index: 0,
-			numhitboxsets: 0,
-			hitboxsetindex: 0,
+			num_hitbox_sets: 0,
+			hitbox_set_index: 0,
 			numlocalanim: 0,
 			localanimindex: 0,
 			numlocalseq: 0,
@@ -303,8 +303,8 @@ impl StudioHdrT {
 		self.bone_index = rdr.read_i32::<LittleEndian>()?;
 		self.num_bone_controllers = rdr.read_i32::<LittleEndian>()?;
 		self.bone_controller_index = rdr.read_i32::<LittleEndian>()?;
-		self.numhitboxsets = rdr.read_i32::<LittleEndian>()?;
-		self.hitboxsetindex = rdr.read_i32::<LittleEndian>()?;
+		self.num_hitbox_sets = rdr.read_i32::<LittleEndian>()?;
+		self.hitbox_set_index = rdr.read_i32::<LittleEndian>()?;
 		self.numlocalanim = rdr.read_i32::<LittleEndian>()?;
 		self.localanimindex = rdr.read_i32::<LittleEndian>()?;
 		self.numlocalseq = rdr.read_i32::<LittleEndian>()?;
@@ -387,8 +387,8 @@ impl StudioHdrT {
 		writer.write_i32::<LittleEndian>(self.bone_index)?;
 		writer.write_i32::<LittleEndian>(self.num_bone_controllers)?;
 		writer.write_i32::<LittleEndian>(self.bone_controller_index)?;
-		writer.write_i32::<LittleEndian>(self.numhitboxsets)?;
-		writer.write_i32::<LittleEndian>(self.hitboxsetindex)?;
+		writer.write_i32::<LittleEndian>(self.num_hitbox_sets)?;
+		writer.write_i32::<LittleEndian>(self.hitbox_set_index)?;
 		writer.write_i32::<LittleEndian>(self.numlocalanim)?;
 		writer.write_i32::<LittleEndian>(self.localanimindex)?;
 		writer.write_i32::<LittleEndian>(self.numlocalseq)?;

@@ -1,5 +1,3 @@
-use crate::read::ReadVec3;
-use crate::write::WriteVec3;
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 use std::io::{Read, Write};
 
