@@ -6,7 +6,6 @@ use crate::studiohitboxset::StudioHitboxSet;
 use crate::utils::SeekRead;
 use crate::utils::SeekWrite;
 use std::io::SeekFrom;
-use std::println;
 
 pub const BONE_STRUCT_SIZE: u64 = 216;
 pub const CONTROLLER_STRUCT_SIZE: u64 = 14 * 4;

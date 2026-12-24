@@ -1,15 +1,12 @@
+use crate::vvd::VvdFile;
+use crate::{mdl::StudioMdl, studiohdr::HEADER2_RESERVED_STRUCT_SIZE, utils::SeekWrite};
 use byteorder::WriteBytesExt;
-
-use crate::{
-	mdl::StudioMdl,
-	studiobone::StudioBoneT,
-	studiohdr::{HEADER2_RESERVED_STRUCT_SIZE, StudioHdr2T, StudioHdrT},
-	utils::SeekWrite,
-};
 use clap::Parser;
+use std::ffi::OsStr;
 use std::{
-	cmp, env, fs,
+	cmp,
 	io::{BufWriter, Read, Seek, SeekFrom, Write},
+	path::Path,
 	println,
 };
 use std::{fs::File, io::BufReader};
@@ -21,8 +18,11 @@ mod studiocontroller;
 mod studiohdr;
 mod studiohitboxset;
 mod utils;
+mod vertexfileheader;
+mod vvd;
 mod write;
 
+// Length of data hidden in model datas
 pub const DATA_LENGTH: usize = 32;
 
 #[derive(Parser, Debug)]
@@ -47,8 +47,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let input_path = args.input;
 	let output_path = args.output;
 
-	let input_mdl = File::open(input_path)?;
-	let output_mdl = File::create(output_path)?;
+	let input_file = File::open(&input_path)?;
+	let output_file = File::create(output_path)?;
 
 	let user_id = args.user;
 	let item_id = args.item;
@@ -74,7 +74,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let mut long_data = [0; HEADER2_RESERVED_STRUCT_SIZE];
 	long_data[..long_len].copy_from_slice(&long_string[..long_len]);
 
-	covert_mdl(input_mdl, output_mdl, short_data, long_data)?;
+	match Path::new(&input_path)
+		.extension()
+		.and_then(OsStr::to_str)
+		.map(|ext| ext.to_lowercase())
+	{
+		Some(ext) => {
+			match ext.as_str() {
+				"mdl" => covert_mdl(input_file, output_file, short_data, long_data)?,
+				"vvd" => covert_vvd(input_file, output_file, short_data)?,
+				_ => (), //TODO: error,
+			}
+		}
+		_ => (), //TODO: error,
+	};
 
 	Ok(())
 }
@@ -105,12 +118,12 @@ fn covert_mdl(
 	writer.seek(SeekFrom::Start(offset))?;
 	writer.write_all(&long_data[..HEADER2_RESERVED_STRUCT_SIZE])?;
 
-	covert_bones(&mut studio_mdl, short_data, &mut writer)?;
+	covert_mdl_bones(&mut studio_mdl, short_data, &mut writer)?;
 
 	Ok(())
 }
 
-fn covert_bones(
+fn covert_mdl_bones(
 	studio_mdl: &mut StudioMdl,
 	short_data: [u8; DATA_LENGTH],
 	writer: &mut impl SeekWrite,
@@ -127,6 +140,59 @@ fn covert_bones(
 		for n in 0..32 {
 			writer.write_u8(short_data[n])?;
 			writer.seek_relative(3)?;
+		}
+	}
+
+	Ok(())
+}
+
+fn covert_vvd(
+	input_vvd: File,
+	output_vvd: File,
+	short_data: [u8; DATA_LENGTH],
+) -> Result<(), Box<dyn std::error::Error>> {
+	let mut reader = BufReader::new(input_vvd);
+	let mut writer = BufWriter::new(output_vvd);
+	let mut vvd_file: VvdFile = VvdFile::new();
+
+	// Write everything from input to output
+	let mut buf: Vec<u8> = Vec::new();
+	reader.read_to_end(&mut buf)?;
+	writer.write_all(&buf)?;
+
+	// Reset reader and writer cursor
+	reader.seek(SeekFrom::Start(0))?;
+	writer.seek(SeekFrom::Start(0))?;
+
+	vvd_file.from_reader(&mut reader)?;
+
+	let vertex_count = vvd_file.get_vertex_count()?;
+
+	let mut data_vertex_index = 0;
+	let mut data_tangent_index = 0;
+	for i in 0..vertex_count {
+		let vertex_offset = vvd_file.get_vertex_offset(i)? + 16/* position, normal tex coord start at offset 16 */;
+		writer.seek(SeekFrom::Start(vertex_offset))?;
+
+		for _ in 0..8
+		// we have 8 contiguous floats for vertex: position, normal, tex coord
+		{
+			writer.write_u8(short_data[data_vertex_index])?;
+			// Move to the next f32
+			writer.seek_relative(3)?;
+			data_vertex_index = (data_vertex_index + 1) % DATA_LENGTH;
+		}
+
+		let tangent_offset = vvd_file.get_tangent_offset(i)?;
+		writer.seek(SeekFrom::Start(tangent_offset))?;
+
+		for _ in 0..4
+		// tangents are 4 floats
+		{
+			writer.write_u8(short_data[data_tangent_index])?;
+			// Move to the next f32
+			writer.seek_relative(3)?;
+			data_tangent_index = (data_tangent_index + 1) % DATA_LENGTH;
 		}
 	}
 
