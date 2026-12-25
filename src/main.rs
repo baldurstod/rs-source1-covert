@@ -2,6 +2,7 @@ use crate::vvd::VvdFile;
 use crate::{mdl::StudioMdl, studiohdr::HEADER2_RESERVED_STRUCT_SIZE, utils::SeekWrite};
 use byteorder::WriteBytesExt;
 use clap::Parser;
+use regex::Regex;
 use std::ffi::OsStr;
 use std::{
 	cmp,
@@ -74,7 +75,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let mut long_data = [0; HEADER2_RESERVED_STRUCT_SIZE];
 	long_data[..long_len].copy_from_slice(&long_string[..long_len]);
 
-	match Path::new(&input_path)
+	let re = Regex::new(r".bak$").unwrap();
+	let result = re.replace_all(&input_path, "");
+
+	match Path::new(result.as_ref())
 		.extension()
 		.and_then(OsStr::to_str)
 		.map(|ext| ext.to_lowercase())
